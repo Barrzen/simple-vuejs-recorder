@@ -4,21 +4,15 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "concurrently -k \"npm:dev:client\" \"npm:dev:server\"",
-    "dev:client": "vite",
-    "dev:server": "node --watch server/index.js",
-    "server": "node server/index.js",
+    "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"
   },
   "dependencies": {
-    "express": "^5.2.1",
-    "multer": "^2.0.2",
     "vue": "^3.5.25"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.2",
-    "concurrently": "^9.2.1",
     "vite": "^7.3.1"
   }
 }

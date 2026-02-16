@@ -5,7 +5,6 @@ const livePreview = ref(null)
 const permissionGranted = ref(false)
 const isBusy = ref(false)
 const isRecording = ref(false)
-const savingTempId = ref('')
 const statusMessage = ref('Allow camera and microphone to begin.')
 
 const videoDevices = ref([])
@@ -17,9 +16,7 @@ const activeStream = ref(null)
 const mediaRecorder = ref(null)
 const recordedChunks = ref([])
 
-const localRecordings = ref([])
-const tempRecordings = ref([])
-
+const sessionRecordings = ref([])
 const playbackUrl = ref('')
 const playbackLabel = ref('')
 
@@ -133,11 +130,7 @@ async function requestPermissions() {
   statusMessage.value = 'Requesting camera and microphone permission...'
 
   try {
-    await navigator.mediaDevices.getUserMedia({
-      video: true,
-      audio: true,
-    })
-
+    await navigator.mediaDevices.getUserMedia({ video: true, audio: true })
     permissionGranted.value = true
     await loadAvailableDevices()
     await createPreviewStream()
@@ -187,15 +180,14 @@ function startRecording() {
       name: `recording-${Date.now()}.${extension}`,
       createdAt: new Date().toISOString(),
       size: blob.size,
-      mimeType: finalMimeType,
       blob,
       url: URL.createObjectURL(blob),
     }
 
-    localRecordings.value.unshift(recording)
+    sessionRecordings.value.unshift(recording)
     playbackUrl.value = recording.url
-    playbackLabel.value = `Local recording: ${recording.name}`
-    statusMessage.value = 'Recording complete. You can play, download, or store it in temp.'
+    playbackLabel.value = `Session recording: ${recording.name}`
+    statusMessage.value = 'Recording complete. Save/download now if you want to keep it.'
     recordedChunks.value = []
     mediaRecorder.value = null
     isRecording.value = false
@@ -217,6 +209,11 @@ function stopRecording() {
   statusMessage.value = 'Processing recording...'
 }
 
+function playRecording(url, label) {
+  playbackUrl.value = url
+  playbackLabel.value = label
+}
+
 function formatBytes(value) {
   if (!value) return '0 B'
 
@@ -231,11 +228,6 @@ function formatDateTime(value) {
   return new Date(value).toLocaleString()
 }
 
-function playRecording(url, label) {
-  playbackUrl.value = url
-  playbackLabel.value = label
-}
-
 function downloadRecording(recording) {
   const anchor = document.createElement('a')
   anchor.href = recording.url
@@ -245,58 +237,43 @@ function downloadRecording(recording) {
   anchor.remove()
 }
 
-async function refreshTempRecordings() {
-  try {
-    const response = await fetch('/api/recordings')
-
-    if (!response.ok) {
-      throw new Error(`Failed (${response.status})`)
-    }
-
-    const items = await response.json()
-    tempRecordings.value = items
-  } catch (error) {
-    statusMessage.value = `Could not load temp recordings: ${error?.message ?? 'unknown error'}`
+async function saveRecordingAs(recording) {
+  if (typeof window.showSaveFilePicker !== 'function') {
+    downloadRecording(recording)
+    return
   }
-}
-
-async function saveRecordingToTemp(recording) {
-  savingTempId.value = recording.id
 
   try {
-    const payload = new FormData()
-    payload.append('recording', recording.blob, recording.name)
-
-    const response = await fetch('/api/recordings', {
-      method: 'POST',
-      body: payload,
+    const extension = recording.name.split('.').pop() || 'webm'
+    const handle = await window.showSaveFilePicker({
+      suggestedName: recording.name,
+      types: [
+        {
+          description: 'Video file',
+          accept: { [recording.blob.type || 'video/webm']: [`.${extension}`] },
+        },
+      ],
     })
 
-    if (!response.ok) {
-      throw new Error(`Failed (${response.status})`)
-    }
-
-    await refreshTempRecordings()
-    statusMessage.value = `${recording.name} saved in project temp directory.`
+    const writable = await handle.createWritable()
+    await writable.write(recording.blob)
+    await writable.close()
   } catch (error) {
-    statusMessage.value = `Temp save failed: ${error?.message ?? 'unknown error'}`
-  } finally {
-    savingTempId.value = ''
+    if (error?.name !== 'AbortError') {
+      statusMessage.value = `Save failed: ${error?.message ?? 'unknown error'}`
+    }
   }
 }
 
 async function handleDeviceChange() {
-  if (!permissionGranted.value) return
+  if (!permissionGranted.value || isRecording.value) return
 
-  await loadAvailableDevices()
-
-  if (!isRecording.value) {
-    try {
-      await createPreviewStream()
-      statusMessage.value = 'Device list refreshed.'
-    } catch (error) {
-      statusMessage.value = `Device refresh failed: ${error?.message ?? 'unknown error'}`
-    }
+  try {
+    await loadAvailableDevices()
+    await createPreviewStream()
+    statusMessage.value = 'Device list refreshed.'
+  } catch (error) {
+    statusMessage.value = `Device refresh failed: ${error?.message ?? 'unknown error'}`
   }
 }
 
@@ -311,14 +288,12 @@ watch([selectedVideoId, selectedAudioId], async () => {
   }
 })
 
-onMounted(async () => {
+onMounted(() => {
   if (browserSupported) {
     navigator.mediaDevices.addEventListener('devicechange', handleDeviceChange)
   } else {
     statusMessage.value = 'Your browser does not support media recording APIs.'
   }
-
-  await refreshTempRecordings()
 })
 
 onBeforeUnmount(() => {
@@ -328,7 +303,7 @@ onBeforeUnmount(() => {
 
   stopActiveStream()
 
-  for (const recording of localRecordings.value) {
+  for (const recording of sessionRecordings.value) {
     URL.revokeObjectURL(recording.url)
   }
 
@@ -344,6 +319,9 @@ onBeforeUnmount(() => {
       <h1>VueJS Camera + Mic Recorder</h1>
       <p class="status">{{ statusMessage }}</p>
       <p class="quality-note">
+        Session-only mode: no recordings are stored in this project. Everything is cleared when this page reloads.
+      </p>
+      <p class="quality-note">
         Audio is configured for high clarity with 48kHz capture, stereo, noise suppression, echo cancellation,
         and 192kbps recording.
       </p>
@@ -352,7 +330,6 @@ onBeforeUnmount(() => {
         <button type="button" :disabled="isBusy" @click="requestPermissions">Allow Camera + Microphone</button>
         <button type="button" :disabled="!canStartRecording" @click="startRecording">Start Recording</button>
         <button type="button" :disabled="!isRecording" @click="stopRecording">Stop Recording</button>
-        <button type="button" @click="refreshTempRecordings">Refresh Temp Videos</button>
       </div>
 
       <div class="selectors">
@@ -387,46 +364,21 @@ onBeforeUnmount(() => {
     </section>
 
     <section class="panel">
-      <h2>Local Recordings</h2>
-      <p v-if="!localRecordings.length" class="empty-state">No local recordings yet.</p>
+      <h2>Session Recordings</h2>
+      <p class="quality-note">These recordings exist only until page refresh/close.</p>
+      <p v-if="!sessionRecordings.length" class="empty-state">No recordings yet.</p>
       <ul v-else class="recording-list">
-        <li v-for="recording in localRecordings" :key="recording.id" class="recording-item">
+        <li v-for="recording in sessionRecordings" :key="recording.id" class="recording-item">
           <div>
             <strong>{{ recording.name }}</strong>
             <p>{{ formatDateTime(recording.createdAt) }} | {{ formatBytes(recording.size) }}</p>
           </div>
           <div class="row-actions">
-            <button type="button" @click="playRecording(recording.url, `Local recording: ${recording.name}`)">Play</button>
-            <button type="button" @click="downloadRecording(recording)">Save to PC</button>
-            <button
-              type="button"
-              :disabled="savingTempId === recording.id"
-              @click="saveRecordingToTemp(recording)"
-            >
-              {{ savingTempId === recording.id ? 'Saving...' : 'Save to Project Temp' }}
-            </button>
-          </div>
-        </li>
-      </ul>
-    </section>
-
-    <section class="panel">
-      <h2>Project Temp Recordings</h2>
-      <p v-if="!tempRecordings.length" class="empty-state">No temp recordings found.</p>
-      <ul v-else class="recording-list">
-        <li v-for="recording in tempRecordings" :key="recording.name" class="recording-item">
-          <div>
-            <strong>{{ recording.name }}</strong>
-            <p>{{ formatDateTime(recording.createdAt) }} | {{ formatBytes(recording.size) }}</p>
-          </div>
-          <div class="row-actions">
-            <button
-              type="button"
-              @click="playRecording(recording.url, `Temp recording: ${recording.name}`)"
-            >
+            <button type="button" @click="playRecording(recording.url, `Session recording: ${recording.name}`)">
               Play
             </button>
-            <a :href="recording.url" :download="recording.name">Download</a>
+            <button type="button" @click="saveRecordingAs(recording)">Save As</button>
+            <button type="button" @click="downloadRecording(recording)">Download</button>
           </div>
         </li>
       </ul>

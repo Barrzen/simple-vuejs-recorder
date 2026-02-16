@@ -4,15 +4,19 @@ Minimal Vue app for one purpose:
 - Ask permission for camera + microphone
 - Let user choose devices when multiple are available
 - Start/stop video recording with audio
-- Save recordings to local PC
-- Save recordings into project temp storage (`tmp-recordings/`)
-- Play back local and temp recordings
+- Play recorded videos in-page
+- Save/download recordings only when user chooses
+
+## Important Behavior
+
+- No recording is saved to project directory.
+- No backend storage is used.
+- Recordings are held only in browser memory for the current page session.
+- If the user refreshes or closes the page, all recordings are deleted.
 
 ## Stack
 
 - Vue 3 + Vite 7
-- Express 5 + Multer 2 (for temp file storage)
-- Concurrently (run client/server together)
 
 ## Run
 
@@ -22,7 +26,6 @@ npm run dev
 ```
 
 Then open the Vite URL shown in terminal (usually `http://localhost:5173`).
-Optional: set `RECORDER_API_PORT` if you need a different API port than `5174`.
 
 ## Notes on Audio Quality
 
@@ -32,15 +35,4 @@ The recorder requests high-clarity settings:
 - `echoCancellation`, `noiseSuppression`, `autoGainControl`
 - `audioBitsPerSecond: 192000`
 
-Actual quality still depends on the browser, OS audio stack, and microphone hardware.
-
-## Temp Storage
-
-Uploaded recordings are stored in:
-
-- `tmp-recordings/`
-
-API endpoints:
-- `GET /api/recordings` list temp recordings
-- `POST /api/recordings` upload one recording
-- `GET /temp-recordings/:filename` stream/download a temp recording
+Actual quality still depends on browser support, OS audio stack, and microphone hardware.
