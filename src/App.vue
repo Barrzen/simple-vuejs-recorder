@@ -315,26 +315,48 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="app-shell">
-    <section class="panel">
-      <h1>VueJS Camera + Mic Recorder</h1>
-      <p class="status">{{ statusMessage }}</p>
+    <section class="panel glass hero-panel">
+      <p class="eyebrow">Session-Only Recorder</p>
+      <h1>Record Camera + Mic With Clear Actions</h1>
       <p class="quality-note">
-        Session-only mode: no recordings are stored in this project. Everything is cleared when this page reloads.
+        Nothing is saved in the project directory. If you refresh this page, all recordings are removed.
       </p>
       <p class="quality-note">
-        Audio is configured for high clarity with 48kHz capture, stereo, noise suppression, echo cancellation,
-        and 192kbps recording.
+        Audio setup: 48kHz, stereo, noise suppression, echo cancellation, and 192kbps target bitrate.
       </p>
+      <div class="status-strip" :class="{ recording: isRecording }">
+        <span class="status-dot" />
+        <span>{{ statusMessage }}</span>
+      </div>
+    </section>
 
-      <div class="toolbar">
-        <button type="button" :disabled="isBusy" @click="requestPermissions">Allow Camera + Microphone</button>
-        <button type="button" :disabled="!canStartRecording" @click="startRecording">Start Recording</button>
-        <button type="button" :disabled="!isRecording" @click="stopRecording">Stop Recording</button>
+    <section class="panel glass">
+      <h2>Step 1. Allow Access and Choose Devices</h2>
+      <p class="section-hint">Grant permission first, then pick the camera and microphone.</p>
+      <div class="action-grid">
+        <button type="button" class="action-btn primary" :disabled="isBusy" @click="requestPermissions">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 4a7 7 0 0 0-7 7v2h14v-2a7 7 0 0 0-7-7Zm0 14a3 3 0 0 0 3-3H9a3 3 0 0 0 3 3Z" />
+          </svg>
+          <span>Allow Camera + Microphone</span>
+        </button>
+        <button type="button" class="action-btn success" :disabled="!canStartRecording" @click="startRecording">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 5v14l11-7L8 5Z" />
+          </svg>
+          <span>Start Recording</span>
+        </button>
+        <button type="button" class="action-btn danger" :disabled="!isRecording" @click="stopRecording">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 7h10v10H7z" />
+          </svg>
+          <span>Stop and Save to Session</span>
+        </button>
       </div>
 
       <div class="selectors">
-        <label>
-          Camera
+        <label class="input-group">
+          <span>Camera Input</span>
           <select v-model="selectedVideoId" :disabled="!permissionGranted || isRecording">
             <option v-if="!videoDevices.length" value="">No camera devices found</option>
             <option v-for="device in videoDevices" :key="device.deviceId" :value="device.deviceId">
@@ -343,8 +365,8 @@ onBeforeUnmount(() => {
           </select>
         </label>
 
-        <label>
-          Microphone
+        <label class="input-group">
+          <span>Microphone Input</span>
           <select v-model="selectedAudioId" :disabled="!permissionGranted || isRecording">
             <option v-if="!audioDevices.length" value="">No microphone devices found</option>
             <option v-for="device in audioDevices" :key="device.deviceId" :value="device.deviceId">
@@ -353,19 +375,23 @@ onBeforeUnmount(() => {
           </select>
         </label>
       </div>
+    </section>
 
+    <section class="panel glass">
+      <h2>Step 2. Live Preview</h2>
+      <p class="section-hint">Preview is muted locally to avoid echo while recording.</p>
       <video ref="livePreview" class="video-frame" autoplay muted playsinline />
     </section>
 
-    <section v-if="playbackUrl" class="panel">
-      <h2>Playback</h2>
+    <section v-if="playbackUrl" class="panel glass">
+      <h2>Step 3. Playback</h2>
       <p class="recording-label">{{ playbackLabel }}</p>
       <video class="video-frame" :src="playbackUrl" controls playsinline />
     </section>
 
-    <section class="panel">
-      <h2>Session Recordings</h2>
-      <p class="quality-note">These recordings exist only until page refresh/close.</p>
+    <section class="panel glass">
+      <h2>Step 4. Session Recordings</h2>
+      <p class="section-hint">Use Save As or Download if you want to keep a copy on your computer.</p>
       <p v-if="!sessionRecordings.length" class="empty-state">No recordings yet.</p>
       <ul v-else class="recording-list">
         <li v-for="recording in sessionRecordings" :key="recording.id" class="recording-item">
@@ -374,11 +400,28 @@ onBeforeUnmount(() => {
             <p>{{ formatDateTime(recording.createdAt) }} | {{ formatBytes(recording.size) }}</p>
           </div>
           <div class="row-actions">
-            <button type="button" @click="playRecording(recording.url, `Session recording: ${recording.name}`)">
-              Play
+            <button
+              type="button"
+              class="action-btn neutral"
+              @click="playRecording(recording.url, `Session recording: ${recording.name}`)"
+            >
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8 5v14l11-7L8 5Z" />
+              </svg>
+              <span>Play</span>
             </button>
-            <button type="button" @click="saveRecordingAs(recording)">Save As</button>
-            <button type="button" @click="downloadRecording(recording)">Download</button>
+            <button type="button" class="action-btn neutral" @click="saveRecordingAs(recording)">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v10m0 0 4-4m-4 4-4-4M5 17v2h14v-2" />
+              </svg>
+              <span>Save As</span>
+            </button>
+            <button type="button" class="action-btn neutral" @click="downloadRecording(recording)">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v10m0 0 4-4m-4 4-4-4M5 17v2h14v-2" />
+              </svg>
+              <span>Download</span>
+            </button>
           </div>
         </li>
       </ul>

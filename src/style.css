@@ -1,9 +1,13 @@
 :root {
-  font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif;
+  font-family: 'SF Pro Display', 'Avenir Next', 'Segoe UI', sans-serif;
   line-height: 1.45;
   font-weight: 400;
-  color: #142218;
-  background: radial-gradient(circle at 10% 10%, #eef7ed, #dae8dd 52%, #d0e0d4);
+  color: #102038;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0) 40%),
+    radial-gradient(circle at 90% 10%, rgba(180, 215, 255, 0.55), rgba(180, 215, 255, 0) 42%),
+    radial-gradient(circle at 10% 90%, rgba(198, 255, 230, 0.45), rgba(198, 255, 230, 0) 40%),
+    linear-gradient(140deg, #d8e9ff, #c8d8ff 48%, #c4f0e2);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -17,52 +21,25 @@
 body {
   margin: 0;
   min-width: 320px;
+  min-height: 100vh;
+  color: #102038;
 }
 
-button,
-select,
-a {
-  font: inherit;
-}
-
-button,
-a {
-  border-radius: 10px;
-  border: 1px solid #17391f;
-  background: #17391f;
-  color: #f4fff6;
-  padding: 0.55rem 0.85rem;
-  cursor: pointer;
-  text-decoration: none;
-}
-
-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-select {
-  width: 100%;
-  margin-top: 0.35rem;
-  border-radius: 8px;
-  border: 1px solid #8cab8f;
-  padding: 0.5rem;
-  background: #fbfffc;
+#app {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 1rem;
 }
 
 h1,
-h2 {
-  margin: 0 0 0.75rem;
-}
-
+h2,
 p {
   margin: 0;
 }
 
-#app {
-  max-width: 980px;
-  margin: 0 auto;
-  padding: 1rem;
+button,
+select {
+  font: inherit;
 }
 
 .app-shell {
@@ -71,55 +48,196 @@ p {
 }
 
 .panel {
-  background: #f7fff8;
-  border: 1px solid #a8c2ad;
-  border-radius: 14px;
+  border-radius: 22px;
   padding: 1rem;
-  box-shadow: 0 8px 20px rgba(28, 55, 33, 0.08);
 }
 
-.status {
-  margin-bottom: 0.5rem;
-  font-weight: 600;
+.glass {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.5),
+    rgba(255, 255, 255, 0.22) 38%,
+    rgba(255, 255, 255, 0.3)
+  );
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  box-shadow:
+    0 10px 30px rgba(19, 35, 58, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
 }
 
+.hero-panel h1 {
+  margin-top: 0.25rem;
+  margin-bottom: 0.75rem;
+  font-size: clamp(1.35rem, 2.2vw, 1.9rem);
+}
+
+.eyebrow {
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #32527d;
+  font-weight: 650;
+}
+
+.section-hint,
+.quality-note,
+.empty-state,
+.recording-item p,
+.recording-label {
+  color: #2a4466;
+}
+
+.section-hint,
 .quality-note {
-  margin-bottom: 0.85rem;
-  color: #2f4f35;
+  margin-top: 0.45rem;
 }
 
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
+.status-strip {
+  margin-top: 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(73, 104, 150, 0.35);
+  background: rgba(245, 249, 255, 0.55);
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.42rem 0.72rem;
+  font-weight: 560;
+  color: #173764;
+}
+
+.status-dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 999px;
+  background: #3e7dd0;
+  box-shadow: 0 0 0 0 rgba(62, 125, 208, 0.42);
+}
+
+.status-strip.recording {
+  color: #6f1010;
+  border-color: rgba(188, 56, 56, 0.35);
+  background: rgba(255, 238, 238, 0.64);
+}
+
+.status-strip.recording .status-dot {
+  background: #cf2222;
+  animation: pulse 1.6s infinite;
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(207, 34, 34, 0.42);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(207, 34, 34, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(207, 34, 34, 0);
+  }
+}
+
+.action-grid {
+  display: grid;
   gap: 0.6rem;
-  margin-bottom: 0.85rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 0.85rem;
+}
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  padding: 0.62rem 0.78rem;
+  cursor: pointer;
+  font-weight: 560;
+  transition: transform 120ms ease, filter 120ms ease;
+}
+
+.action-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.03);
+}
+
+.action-btn:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+.action-btn.primary {
+  background: linear-gradient(180deg, #2e8cff, #1d68d1);
+  color: #f4f8ff;
+}
+
+.action-btn.success {
+  background: linear-gradient(180deg, #1abf94, #14936f);
+  color: #f3fffb;
+}
+
+.action-btn.danger {
+  background: linear-gradient(180deg, #ff6c6c, #d94545);
+  color: #fff5f5;
+}
+
+.action-btn.neutral {
+  background: rgba(255, 255, 255, 0.56);
+  border-color: rgba(78, 116, 164, 0.34);
+  color: #1f4b81;
+}
+
+.icon {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
 }
 
 .selectors {
   display: grid;
   gap: 0.8rem;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-bottom: 0.85rem;
+  margin-top: 0.85rem;
+}
+
+.input-group {
+  display: block;
+  font-weight: 560;
+  color: #17325a;
+}
+
+select {
+  width: 100%;
+  margin-top: 0.35rem;
+  border-radius: 11px;
+  border: 1px solid rgba(87, 118, 166, 0.38);
+  padding: 0.58rem;
+  background: rgba(248, 252, 255, 0.7);
+  color: #183a62;
 }
 
 .video-frame {
   width: 100%;
-  background: #050907;
-  border-radius: 12px;
-  min-height: 180px;
-  border: 1px solid #0f2a15;
-}
-
-.recording-label {
-  margin-bottom: 0.6rem;
+  background: #05090f;
+  border-radius: 16px;
+  min-height: 210px;
+  margin-top: 0.75rem;
+  border: 1px solid rgba(89, 121, 168, 0.42);
 }
 
 .recording-list {
   list-style: none;
   padding: 0;
-  margin: 0;
+  margin: 0.75rem 0 0;
   display: grid;
-  gap: 0.6rem;
+  gap: 0.66rem;
 }
 
 .recording-item {
@@ -127,15 +245,14 @@ p {
   justify-content: space-between;
   align-items: flex-start;
   gap: 0.8rem;
-  padding: 0.75rem;
-  border: 1px solid #bdd1c1;
-  border-radius: 10px;
-  background: #fcfffc;
+  padding: 0.8rem;
+  border-radius: 14px;
+  border: 1px solid rgba(95, 124, 169, 0.29);
+  background: rgba(255, 255, 255, 0.45);
 }
 
 .recording-item p {
-  margin-top: 0.25rem;
-  color: #35563c;
+  margin-top: 0.2rem;
   font-size: 0.93rem;
 }
 
@@ -145,11 +262,11 @@ p {
   flex-wrap: wrap;
 }
 
-.empty-state {
-  color: #35563c;
-}
+@media (max-width: 860px) {
+  .action-grid {
+    grid-template-columns: 1fr;
+  }
 
-@media (max-width: 760px) {
   .selectors {
     grid-template-columns: 1fr;
   }
