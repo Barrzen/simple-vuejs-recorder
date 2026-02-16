@@ -21,8 +21,8 @@ Minimal Vue app for one purpose:
 ## Run
 
 ```bash
-npm install
-npm run dev
+bun install
+bun run dev
 ```
 
 Then open the Vite URL shown in terminal (usually `http://localhost:5173`).
